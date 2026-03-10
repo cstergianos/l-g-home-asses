@@ -1,0 +1,27 @@
+meta {
+  name: 19 - Verify Stock Unchanged - USB-C Hub
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/products/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{productBId}}
+}
+
+tests {
+  test("hub stock should be unchanged (was removed from cart)", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().stock).to.equal(50);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

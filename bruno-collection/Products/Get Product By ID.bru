@@ -1,0 +1,20 @@
+meta {
+  name: Get Product By ID
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/products/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{productId}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

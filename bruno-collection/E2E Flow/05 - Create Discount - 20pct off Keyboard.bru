@@ -1,0 +1,41 @@
+meta {
+  name: 05 - Create Discount - 20% off Keyboard
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/discounts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "20% off Mechanical Keyboard",
+    "type": "percentage",
+    "active": true,
+    "rule": {
+      "type": "percentage",
+      "percentage": 20,
+      "productId": "{{productAId}}"
+    }
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  bru.setVar("discountPercentageId", body.id);
+}
+
+tests {
+  test("should create percentage discount", function() {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().type).to.equal("percentage");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

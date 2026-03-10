@@ -1,0 +1,40 @@
+meta {
+  name: 12 - Add Wireless Mouse to Cart (x3)
+  type: http
+  seq: 12
+}
+
+post {
+  url: {{baseUrl}}/carts/:id/items
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{cartId}}
+}
+
+body:json {
+  {
+    "productId": "{{productCId}}",
+    "quantity": 3
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  const item = body.items.find(i => i.productId === bru.getVar("productCId"));
+  if (item) bru.setVar("cartItemMouseId", item.id);
+}
+
+tests {
+  test("should add mouse to cart (triggers buy-2-get-1)", function() {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().items).to.have.length(3);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,29 @@
+meta {
+  name: 09 - Create Cart
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{baseUrl}}/carts
+  body: none
+  auth: inherit
+}
+
+script:post-response {
+  const body = res.getBody();
+  bru.setVar("cartId", body.id);
+}
+
+tests {
+  test("should create an active cart", function() {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().status).to.equal("active");
+    expect(res.getBody().items).to.have.length(0);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

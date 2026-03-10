@@ -1,0 +1,41 @@
+meta {
+  name: 03 - Create Product B
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/products
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "USB-C Hub",
+    "description": "7-port USB-C hub with HDMI and ethernet",
+    "price": 3499,
+    "stock": 50,
+    "category": "accessories"
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  bru.setVar("productBId", body.id);
+  bru.setVar("productBName", body.name);
+  bru.setVar("productBPrice", body.price);
+}
+
+tests {
+  test("should create product B", function() {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().name).to.equal("USB-C Hub");
+    expect(res.getBody().stock).to.equal(50);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

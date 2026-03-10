@@ -1,0 +1,27 @@
+meta {
+  name: Update Cart Item
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{baseUrl}}/carts/:id/items/:itemId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{cartId}}
+  itemId: {{cartItemId}}
+}
+
+body:json {
+  {
+    "quantity": 5
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

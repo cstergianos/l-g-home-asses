@@ -1,0 +1,27 @@
+meta {
+  name: Update Product
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/products/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{productId}}
+}
+
+body:json {
+  {
+    "price": 1299,
+    "stock": 100
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,46 @@
+meta {
+  name: 16 - Checkout Cart
+  type: http
+  seq: 16
+}
+
+post {
+  url: {{baseUrl}}/carts/:id/checkout
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{cartId}}
+}
+
+script:post-response {
+  const body = res.getBody();
+  bru.setVar("orderId", body.orderId);
+  bru.setVar("orderTotal", body.total);
+  bru.setVar("orderSubtotal", body.subtotal);
+  bru.setVar("orderTotalDiscount", body.totalDiscount);
+}
+
+tests {
+  test("should checkout successfully", function() {
+    expect(res.getStatus()).to.equal(201);
+    const body = res.getBody();
+    expect(body.orderId).to.be.a("string");
+    expect(body.items).to.have.length(2);
+    expect(body.subtotal).to.be.greaterThan(0);
+    expect(body.total).to.be.greaterThan(0);
+  });
+
+  test("should have discounts applied", function() {
+    const body = res.getBody();
+    expect(body.discountsApplied.length).to.be.greaterThan(0);
+    expect(body.totalDiscount).to.be.greaterThan(0);
+    expect(body.total).to.be.lessThan(body.subtotal);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

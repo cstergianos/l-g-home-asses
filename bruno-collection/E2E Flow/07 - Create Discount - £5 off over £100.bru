@@ -1,0 +1,41 @@
+meta {
+  name: 07 - Create Discount - £5 off over £100
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/discounts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "£5 off orders over £100",
+    "type": "flat_amount",
+    "active": true,
+    "rule": {
+      "type": "flat_amount",
+      "amount": 500,
+      "minCartTotal": 10000
+    }
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  bru.setVar("discountFlatId", body.id);
+}
+
+tests {
+  test("should create flat amount discount", function() {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().type).to.equal("flat_amount");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

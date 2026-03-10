@@ -1,0 +1,20 @@
+meta {
+  name: Checkout Cart
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{baseUrl}}/carts/:id/checkout
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{cartId}}
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

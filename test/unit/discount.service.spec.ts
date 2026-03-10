@@ -1,0 +1,59 @@
+import { NotFoundException } from '@nestjs/common';
+import { DiscountService } from '../../src/discount/discount.service';
+import { DiscountStore } from '../../src/discount/discount.store';
+
+describe('DiscountService', () => {
+  let service: DiscountService;
+  let store: DiscountStore;
+
+  beforeEach(() => {
+    store = new DiscountStore();
+    service = new DiscountService(store);
+  });
+
+  it('should create a discount', () => {
+    const discount = service.create({
+      name: '20% off widgets',
+      type: 'percentage',
+      active: true,
+      rule: { type: 'percentage', percentage: 20, productId: 'p1' },
+    });
+
+    expect(discount.id).toBeDefined();
+    expect(discount.name).toBe('20% off widgets');
+    expect(discount.active).toBe(true);
+  });
+
+  it('should list only active discounts', () => {
+    service.create({
+      name: 'Active',
+      type: 'percentage',
+      active: true,
+      rule: { type: 'percentage', percentage: 10, productId: 'p1' },
+    });
+    service.create({
+      name: 'Inactive',
+      type: 'flat_amount',
+      active: false,
+      rule: { type: 'flat_amount', amount: 100, minCartTotal: 0 },
+    });
+
+    expect(service.findActive()).toHaveLength(1);
+    expect(service.findAll()).toHaveLength(2);
+  });
+
+  it('should update a discount', () => {
+    const created = service.create({
+      name: 'Discount',
+      type: 'percentage',
+      active: true,
+      rule: { type: 'percentage', percentage: 10, productId: 'p1' },
+    });
+    const updated = service.update(created.id, { active: false });
+    expect(updated.active).toBe(false);
+  });
+
+  it('should throw NotFoundException for unknown id', () => {
+    expect(() => service.findById('nonexistent')).toThrow(NotFoundException);
+  });
+});

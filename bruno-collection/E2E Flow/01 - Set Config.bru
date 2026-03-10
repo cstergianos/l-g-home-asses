@@ -1,0 +1,36 @@
+meta {
+  name: 01 - Set Config
+  type: http
+  seq: 1
+}
+
+patch {
+  url: {{baseUrl}}/config
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "reservationMode": "on_checkout",
+    "backorderingEnabled": false
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  bru.setVar("reservationMode", body.reservationMode);
+  bru.setVar("backorderingEnabled", body.backorderingEnabled);
+}
+
+tests {
+  test("should update config", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().reservationMode).to.equal("on_checkout");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

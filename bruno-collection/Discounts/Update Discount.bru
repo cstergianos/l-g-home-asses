@@ -1,0 +1,27 @@
+meta {
+  name: Update Discount
+  type: http
+  seq: 16
+}
+
+patch {
+  url: {{baseUrl}}/discounts/:id
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{discountId}}
+}
+
+body:json {
+  {
+    "name": "Updated Discount Name",
+    "active": false
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

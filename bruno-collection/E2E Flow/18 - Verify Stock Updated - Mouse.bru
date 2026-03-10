@@ -1,0 +1,27 @@
+meta {
+  name: 18 - Verify Stock Updated - Mouse
+  type: http
+  seq: 18
+}
+
+get {
+  url: {{baseUrl}}/products/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{productCId}}
+}
+
+tests {
+  test("mouse stock should be reduced by 3", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().stock).to.equal(97);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

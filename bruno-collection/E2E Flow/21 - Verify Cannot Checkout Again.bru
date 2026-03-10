@@ -1,0 +1,27 @@
+meta {
+  name: 21 - Verify Cannot Checkout Again
+  type: http
+  seq: 21
+}
+
+post {
+  url: {{baseUrl}}/carts/:id/checkout
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{cartId}}
+}
+
+tests {
+  test("should reject double checkout", function() {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getBody().message).to.contain("checked_out");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

@@ -1,0 +1,42 @@
+meta {
+  name: 02 - Create Product A
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/products
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Mechanical Keyboard",
+    "description": "Cherry MX Brown switches, RGB backlight",
+    "price": 8999,
+    "stock": 25,
+    "category": "electronics"
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  bru.setVar("productAId", body.id);
+  bru.setVar("productAName", body.name);
+  bru.setVar("productAPrice", body.price);
+}
+
+tests {
+  test("should create product A", function() {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().name).to.equal("Mechanical Keyboard");
+    expect(res.getBody().price).to.equal(8999);
+    expect(res.getBody().stock).to.equal(25);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

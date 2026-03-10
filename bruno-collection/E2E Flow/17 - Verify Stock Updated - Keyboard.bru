@@ -1,0 +1,27 @@
+meta {
+  name: 17 - Verify Stock Updated - Keyboard
+  type: http
+  seq: 17
+}
+
+get {
+  url: {{baseUrl}}/products/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{productAId}}
+}
+
+tests {
+  test("keyboard stock should be reduced by 3", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().stock).to.equal(22);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

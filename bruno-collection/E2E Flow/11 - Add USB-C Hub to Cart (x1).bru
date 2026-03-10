@@ -1,0 +1,40 @@
+meta {
+  name: 11 - Add USB-C Hub to Cart (x1)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{baseUrl}}/carts/:id/items
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{cartId}}
+}
+
+body:json {
+  {
+    "productId": "{{productBId}}",
+    "quantity": 1
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  const item = body.items.find(i => i.productId === bru.getVar("productBId"));
+  if (item) bru.setVar("cartItemHubId", item.id);
+}
+
+tests {
+  test("should add hub to cart", function() {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().items).to.have.length(2);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

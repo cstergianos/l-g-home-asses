@@ -1,0 +1,27 @@
+meta {
+  name: Add Item to Cart
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/carts/:id/items
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{cartId}}
+}
+
+body:json {
+  {
+    "productId": "{{productId}}",
+    "quantity": 2
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

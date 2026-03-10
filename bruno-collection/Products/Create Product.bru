@@ -1,0 +1,26 @@
+meta {
+  name: Create Product
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/products
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Widget",
+    "description": "A high-quality widget",
+    "price": 999,
+    "stock": 50,
+    "category": "gadgets"
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

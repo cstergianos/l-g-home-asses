@@ -1,0 +1,42 @@
+meta {
+  name: 06 - Create Discount - Buy 2 Get 1 Mouse
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{baseUrl}}/discounts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Buy 2 Get 1 Free - Wireless Mouse",
+    "type": "buy_x_get_y",
+    "active": true,
+    "rule": {
+      "type": "buy_x_get_y",
+      "productId": "{{productCId}}",
+      "buyQuantity": 2,
+      "freeQuantity": 1
+    }
+  }
+}
+
+script:post-response {
+  const body = res.getBody();
+  bru.setVar("discountBxGyId", body.id);
+}
+
+tests {
+  test("should create buy-x-get-y discount", function() {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().type).to.equal("buy_x_get_y");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

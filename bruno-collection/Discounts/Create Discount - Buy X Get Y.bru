@@ -1,0 +1,30 @@
+meta {
+  name: Create Discount - Buy X Get Y
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/discounts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "Buy 2 Get 1 Free",
+    "type": "buy_x_get_y",
+    "active": true,
+    "rule": {
+      "type": "buy_x_get_y",
+      "productId": "{{productId}}",
+      "buyQuantity": 2,
+      "freeQuantity": 1
+    }
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

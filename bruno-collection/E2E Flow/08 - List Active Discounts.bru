@@ -1,0 +1,24 @@
+meta {
+  name: 08 - List Active Discounts
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{baseUrl}}/discounts
+  body: none
+  auth: inherit
+}
+
+tests {
+  test("should return 3 active discounts", function() {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.length).to.be.greaterThanOrEqual(3);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

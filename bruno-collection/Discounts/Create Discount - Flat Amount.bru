@@ -1,0 +1,29 @@
+meta {
+  name: Create Discount - Flat Amount
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/discounts
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "name": "$10 off orders over $50",
+    "type": "flat_amount",
+    "active": true,
+    "rule": {
+      "type": "flat_amount",
+      "amount": 1000,
+      "minCartTotal": 5000
+    }
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

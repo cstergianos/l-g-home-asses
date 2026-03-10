@@ -1,0 +1,30 @@
+meta {
+  name: 15 - View Cart Before Checkout
+  type: http
+  seq: 15
+}
+
+get {
+  url: {{baseUrl}}/carts/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{cartId}}
+}
+
+tests {
+  test("should have 2 line items (keyboard x3, mouse x3)", function() {
+    expect(res.getStatus()).to.equal(200);
+    const body = res.getBody();
+    expect(body.items).to.have.length(2);
+    expect(body.status).to.equal("active");
+    expect(body.subtotal).to.be.greaterThan(0);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

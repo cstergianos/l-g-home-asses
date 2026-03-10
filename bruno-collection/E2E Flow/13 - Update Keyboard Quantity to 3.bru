@@ -1,0 +1,35 @@
+meta {
+  name: 13 - Update Keyboard Quantity to 3
+  type: http
+  seq: 13
+}
+
+patch {
+  url: {{baseUrl}}/carts/:id/items/:itemId
+  body: json
+  auth: inherit
+}
+
+params:path {
+  id: {{cartId}}
+  itemId: {{cartItemKeyboardId}}
+}
+
+body:json {
+  {
+    "quantity": 3
+  }
+}
+
+tests {
+  test("should update keyboard quantity to 3", function() {
+    expect(res.getStatus()).to.equal(200);
+    const item = res.getBody().items.find(i => i.id === bru.getVar("cartItemKeyboardId"));
+    expect(item.quantity).to.equal(3);
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

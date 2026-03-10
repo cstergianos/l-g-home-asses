@@ -1,0 +1,27 @@
+meta {
+  name: 20 - Verify Cart is Checked Out
+  type: http
+  seq: 20
+}
+
+get {
+  url: {{baseUrl}}/carts/:id
+  body: none
+  auth: inherit
+}
+
+params:path {
+  id: {{cartId}}
+}
+
+tests {
+  test("cart status should be checked_out", function() {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().status).to.equal("checked_out");
+  });
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

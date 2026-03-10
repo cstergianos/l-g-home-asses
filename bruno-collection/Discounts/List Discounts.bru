@@ -1,0 +1,16 @@
+meta {
+  name: List Discounts
+  type: http
+  seq: 11
+}
+
+get {
+  url: {{baseUrl}}/discounts
+  body: none
+  auth: inherit
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}
