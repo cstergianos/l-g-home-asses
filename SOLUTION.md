@@ -168,8 +168,27 @@ curl -X POST http://localhost:3000/carts/<CART_ID>/checkout
 
 **Known Trade-offs** (intentional for this exercise):
 - CORS is open (all origins allowed) — in production, restrict to specific domains
-- No authentication/authorization — all endpoints are publicly accessible
+- No authentication/authorization — all endpoints are publicly accessible (see Roles section below)
 - Config endpoint (`PATCH /config`) is unprotected — in production, restrict to admin role
+
+## Roles & Authentication
+
+The system has two actors as defined in the spec:
+
+| Actor | Endpoints |
+|-------|-----------|
+| **Back-office operative** | `POST/PATCH /products`, `POST/PATCH /discounts`, `PATCH /config` |
+| **Customer** | `GET /products`, `POST/GET /carts`, cart item operations, `POST /carts/:id/checkout` |
+| **Both** | `GET /products/:id`, `GET /discounts`, `GET /discounts/:id`, `GET /config` |
+
+Per the spec, no authentication or authorization is required for this exercise. All endpoints are publicly accessible so reviewers can interact with the APIs using curl or Postman without any setup.
+
+**Why no role guard was added:** A header-based approach (e.g. `X-Role: back-office`) was considered but intentionally rejected — HTTP headers are trivially spoofable by any client, so this would create a false sense of security rather than real protection. Adding it would introduce a security vulnerability by implying access control exists when it can be bypassed with a single header change.
+
+**Production approach:** In a real system, role-based access would be enforced via:
+- **JWT/OAuth2 tokens** with role claims embedded in cryptographically signed tokens — the server verifies the signature, preventing clients from forging roles
+- **Separate API surfaces** (e.g. `/admin/products` vs `/products`) with authentication middleware on admin routes
+- **API key scoping** with different keys for back-office (secret) and customer (public/session) access
 
 ## Assumptions
 
