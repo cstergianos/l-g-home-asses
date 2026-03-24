@@ -1,7 +1,7 @@
 meta {
-  name: 19 - Verify Stock Unchanged - USB-C Hub
+  name: 18 - Verify Stock Updated - Keyboard
   type: http
-  seq: 19
+  seq: 18
 }
 
 get {
@@ -11,13 +11,13 @@ get {
 }
 
 params:path {
-  id: {{productBId}}
+  id: {{productAId}}
 }
 
 tests {
-  test("hub stock should be unchanged (was removed from cart)", function() {
+  test("keyboard stock should be reduced by 3", function() {
     expect(res.getStatus()).to.equal(200);
-    expect(res.getBody().stock).to.equal(50);
+    expect(res.getBody().stock).to.equal(22);
   });
 }
 

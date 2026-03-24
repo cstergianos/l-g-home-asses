@@ -6,12 +6,18 @@ meta {
 
 post {
   url: {{baseUrl}}/carts/:id/checkout
-  body: none
+  body: json
   auth: inherit
 }
 
 params:path {
   id: {{cartId}}
+}
+
+body:json {
+  {
+    "email": "customer@legalgeneral.com"
+  }
 }
 
 settings {

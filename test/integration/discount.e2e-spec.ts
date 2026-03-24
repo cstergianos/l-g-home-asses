@@ -26,6 +26,7 @@ describe('Discount API (e2e)', () => {
         name: 'Summer Sale',
         type: 'percentage',
         active: true,
+        priority: 0,
         rule: { type: 'percentage', percentage: 15, productId: 'p1' },
       })
       .expect(201);
@@ -33,6 +34,7 @@ describe('Discount API (e2e)', () => {
     expect(res.body.id).toBeDefined();
     expect(res.body.name).toBe('Summer Sale');
     expect(res.body.active).toBe(true);
+    expect(res.body.priority).toBe(0);
   });
 
   it('GET /discounts - should list active discounts only', async () => {
@@ -43,6 +45,7 @@ describe('Discount API (e2e)', () => {
         name: 'Expired Deal',
         type: 'flat_amount',
         active: false,
+        priority: 0,
         rule: { type: 'flat_amount', amount: 100, minCartTotal: 0 },
       });
 
@@ -63,6 +66,7 @@ describe('Discount API (e2e)', () => {
         name: 'Buy 2 Get 1',
         type: 'buy_x_get_y',
         active: true,
+        priority: 0,
         rule: { type: 'buy_x_get_y', productId: 'p1', buyQuantity: 2, freeQuantity: 1 },
       });
 
@@ -81,6 +85,7 @@ describe('Discount API (e2e)', () => {
         name: 'Old Deal',
         type: 'percentage',
         active: true,
+        priority: 0,
         rule: { type: 'percentage', percentage: 5, productId: 'p1' },
       });
 
@@ -97,5 +102,40 @@ describe('Discount API (e2e)', () => {
     await request(app.getHttpServer())
       .get('/discounts/nonexistent')
       .expect(404);
+  });
+
+  it('PUT /discounts/priorities - should bulk-update priorities', async () => {
+    const d1 = await request(app.getHttpServer())
+      .post('/discounts')
+      .send({
+        name: 'Priority A',
+        type: 'percentage',
+        active: true,
+        priority: 0,
+        rule: { type: 'percentage', percentage: 10, productId: 'p1' },
+      });
+    const d2 = await request(app.getHttpServer())
+      .post('/discounts')
+      .send({
+        name: 'Priority B',
+        type: 'flat_amount',
+        active: true,
+        priority: 0,
+        rule: { type: 'flat_amount', amount: 500, minCartTotal: 0 },
+      });
+
+    const res = await request(app.getHttpServer())
+      .put('/discounts/priorities')
+      .send({
+        priorities: [
+          { discountId: d1.body.id, priority: 5 },
+          { discountId: d2.body.id, priority: 1 },
+        ],
+      })
+      .expect(200);
+
+    expect(res.body).toHaveLength(2);
+    expect(res.body[0].priority).toBe(5);
+    expect(res.body[1].priority).toBe(1);
   });
 });

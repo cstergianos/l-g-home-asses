@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
-import { Discount, CreateDiscountDto, UpdateDiscountDto } from '../types/discount.types.js';
+import { Discount, CreateDiscountDto, UpdateDiscountDto, DiscountPriorityItemDto } from '../types/discount.types.js';
 import { DiscountStore } from './discount.store.js';
 
 @Injectable()
@@ -30,6 +30,7 @@ export class DiscountService {
       name: dto.name,
       type: dto.type,
       active: dto.active,
+      priority: dto.priority,
       rule: dto.rule,
       createdAt: now,
       updatedAt: now,
@@ -46,5 +47,18 @@ export class DiscountService {
       updatedAt: new Date(),
     };
     return this.store.save(updated);
+  }
+
+  updatePriorities(items: DiscountPriorityItemDto[]): Discount[] {
+    const now = new Date();
+    return items.map((item) => {
+      const discount = this.findById(item.discountId);
+      const updated: Discount = {
+        ...discount,
+        priority: item.priority,
+        updatedAt: now,
+      };
+      return this.store.save(updated);
+    });
   }
 }

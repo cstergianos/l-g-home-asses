@@ -44,6 +44,23 @@ function randomProductName(): string {
   return `${pick(PREFIXES)} ${pick(NOUNS)} ${rand(100, 999)}`;
 }
 
+// ─── Email generator ────────────────────────────────────────────────
+
+const FIRST_NAMES = ['james', 'sarah', 'oliver', 'emma', 'jack', 'charlotte', 'harry', 'amelia', 'george', 'isla',
+  'noah', 'ava', 'leo', 'mia', 'oscar', 'lily', 'charlie', 'sophie', 'thomas', 'grace'];
+const LAST_NAMES = ['smith', 'jones', 'taylor', 'brown', 'wilson', 'davies', 'evans', 'thomas', 'roberts', 'johnson',
+  'walker', 'wright', 'robinson', 'thompson', 'white', 'hall', 'green', 'harris', 'clark', 'lewis'];
+const EXTERNAL_DOMAINS = ['gmail.com', 'outlook.com', 'yahoo.co.uk', 'hotmail.com', 'proton.me', 'icloud.com'];
+
+function randomEmail(isLegalGeneral: boolean): string {
+  const first = pick(FIRST_NAMES);
+  const last = pick(LAST_NAMES);
+  const separator = pick(['.', '_', '']);
+  const suffix = Math.random() < 0.4 ? String(rand(1, 99)) : '';
+  const domain = isLegalGeneral ? 'legalgeneral.com' : pick(EXTERNAL_DOMAINS);
+  return `${first}${separator}${last}${suffix}@${domain}`;
+}
+
 // ─── API helpers ─────────────────────────────────────────────────────
 
 async function api(method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
@@ -116,10 +133,26 @@ interface ProductInfo {
   name: string;
   price: number;
   stock: number;
+  hasDiscount?: boolean;
+}
+
+interface DiscountInfo {
+  id: string;
+  name: string;
+  type: string;
+  priority: number;
+}
+
+interface ProductPools {
+  discounted: ProductInfo[];   // Products with discounts — for L&G users
+  undiscounted: ProductInfo[]; // Products without discounts — for external users
+  all: ProductInfo[];
 }
 
 interface UserResult {
   userId: number;
+  email: string;
+  isLegalGeneral: boolean;
   success: boolean;
   orderId?: string;
   total?: number;
@@ -134,92 +167,117 @@ interface UserResult {
 
 async function seedProducts(userCount: number): Promise<ProductInfo[]> {
   const count = rand(10, 20);
-  // Scale stock to user count so there's enough for a meaningful test
+  // ~25% of products get dangerously low stock (1-3) so they run out
+  const lowStockCount = Math.max(2, Math.ceil(count * 0.25));
   const minStock = Math.max(5, Math.ceil(userCount * 0.5));
   const maxStock = Math.max(100, userCount * 2);
-  console.log(`\n🏪 Seeding ${count} random products (stock range: ${minStock}-${maxStock})...`);
+  console.log(`\n🏪 Seeding ${count} random products (${lowStockCount} with low stock ⚠️)...`);
 
   const products: ProductInfo[] = [];
   for (let i = 0; i < count; i++) {
+    const isLowStock = i < lowStockCount;
+    const stock = isLowStock ? rand(1, 3) : rand(minStock, maxStock);
     const product = {
       name: randomProductName(),
       description: `Randomly generated product #${i + 1}`,
       price: rand(100, 10000),  // 100-10000 pence (£1-£100)
-      stock: rand(minStock, maxStock),
+      stock,
       category: pick(CATEGORIES),
     };
     const { data } = await api('POST', '/products', product);
     products.push({ id: data.id, name: data.name, price: data.price, stock: data.stock });
-    console.log(`   ${data.name} — ${formatPence(data.price)} × ${data.stock} in stock`);
+    const stockLabel = isLowStock ? ' ⚠️ LOW' : '';
+    console.log(`   ${data.name} — ${formatPence(data.price)} × ${data.stock} in stock${stockLabel}`);
   }
   return products;
 }
 
 // ─── Seed discounts ──────────────────────────────────────────────────
+// Only product-specific discounts (percentage, buy_x_get_y) are created.
+// This ensures only carts containing those specific products get discounts,
+// so external users shopping from non-discounted products pay full price.
 
-async function seedDiscounts(products: ProductInfo[]): Promise<void> {
+async function seedDiscounts(products: ProductInfo[]): Promise<{ discounts: DiscountInfo[]; pools: ProductPools }> {
   const count = rand(3, 6);
-  console.log(`\n🏷️  Seeding ${count} random discounts...`);
+  // Pick a subset of products to attach discounts to (~40%)
+  const discountedProducts = pickN(products, Math.max(2, Math.ceil(products.length * 0.4)));
+  const discountedIds = new Set(discountedProducts.map((p) => p.id));
+
+  console.log(`\n🏷️  Seeding ${count} discounts targeting ${discountedProducts.length} products (L&G exclusive)...`);
+
+  const discounts: DiscountInfo[] = [];
 
   for (let i = 0; i < count; i++) {
-    const discountType = pick(['percentage', 'buy_x_get_y', 'flat_amount'] as const);
+    const discountType = pick(['percentage', 'buy_x_get_y'] as const);
+    const priority = i;
+    const product = pick(discountedProducts);
     let discount: any;
 
     switch (discountType) {
       case 'percentage': {
-        const product = pick(products);
         const pct = rand(5, 50);
         discount = {
           name: `${pct}% off ${product.name}`,
           type: 'percentage',
           active: true,
+          priority,
           rule: { type: 'percentage', percentage: pct, productId: product.id },
         };
-        console.log(`   ${discount.name}`);
         break;
       }
       case 'buy_x_get_y': {
-        const product = pick(products);
         const buyQty = rand(2, 4);
         discount = {
           name: `Buy ${buyQty} Get 1 Free — ${product.name}`,
           type: 'buy_x_get_y',
           active: true,
+          priority,
           rule: { type: 'buy_x_get_y', productId: product.id, buyQuantity: buyQty, freeQuantity: 1 },
         };
-        console.log(`   ${discount.name}`);
-        break;
-      }
-      case 'flat_amount': {
-        const amount = rand(200, 2000);   // £2-£20 off
-        const minCart = rand(2000, 10000); // min cart £20-£100
-        discount = {
-          name: `${formatPence(amount)} off orders over ${formatPence(minCart)}`,
-          type: 'flat_amount',
-          active: true,
-          rule: { type: 'flat_amount', amount, minCartTotal: minCart },
-        };
-        console.log(`   ${discount.name}`);
         break;
       }
     }
 
-    await api('POST', '/discounts', discount);
+    const { data } = await api('POST', '/discounts', discount);
+    discounts.push({ id: data.id, name: data.name, type: data.type, priority: data.priority });
+    console.log(`   [P${priority}] ${discount.name}`);
   }
+
+  // Mark products and build pools
+  for (const p of products) {
+    p.hasDiscount = discountedIds.has(p.id);
+  }
+  const undiscounted = products.filter((p) => !p.hasDiscount);
+
+  const pools: ProductPools = {
+    discounted: discountedProducts,
+    undiscounted: undiscounted.length > 0 ? undiscounted : products, // fallback if all got discounts
+    all: products,
+  };
+
+  console.log(`   📦 Discounted products: ${pools.discounted.length} | Undiscounted: ${pools.undiscounted.length}`);
+
+  return { discounts, pools };
 }
 
 // ─── Simulate a single user ─────────────────────────────────────────
 
-async function simulateUser(userId: number, products: ProductInfo[], budgetPence: number): Promise<UserResult> {
-  const log = (msg: string) => console.log(`   [User ${userId}] ${msg}`);
+async function simulateUser(userId: number, pools: ProductPools, budgetPence: number, email: string, isLegalGeneral: boolean): Promise<UserResult> {
+  const tag = isLegalGeneral ? '🏢' : '👤';
+  const log = (msg: string) => console.log(`   ${tag} [User ${userId}] ${msg}`);
+
+  // L&G users shop from discounted products, external users from undiscounted
+  const availableProducts = isLegalGeneral ? pools.discounted : pools.undiscounted;
+
+  log(`${email} (shopping from ${availableProducts.length} ${isLegalGeneral ? 'discounted' : 'undiscounted'} products)`);
 
   // Create cart
   const { data: cart } = await api('POST', '/carts');
   log(`Created cart ${cart.id}`);
 
   // Add random products to cart
-  const numItems = rand(1, Math.min(5, products.length));
-  const chosenProducts = pickN(products, numItems);
+  const numItems = rand(1, Math.min(5, availableProducts.length));
+  const chosenProducts = pickN(availableProducts, numItems);
   const addedItems: { itemId: string; productId: string; productName: string }[] = [];
 
   for (const product of chosenProducts) {
@@ -241,7 +299,7 @@ async function simulateUser(userId: number, products: ProductInfo[], budgetPence
   }
 
   if (addedItems.length === 0) {
-    return { userId, success: false, error: 'Could not add any items to cart' };
+    return { userId, email, isLegalGeneral, success: false, error: 'Could not add any items to cart' };
   }
 
   // Randomly update 0-2 item quantities
@@ -270,19 +328,26 @@ async function simulateUser(userId: number, products: ProductInfo[], budgetPence
   const { data: cartView } = await api('GET', `/carts/${cart.id}`);
   log(`Cart subtotal: ${formatPence(cartView.subtotal)} (${cartView.items.length} line items)`);
 
-  // Checkout
-  const { status: checkoutStatus, data: checkoutData } = await api('POST', `/carts/${cart.id}/checkout`);
+  // Checkout with email
+  const { status: checkoutStatus, data: checkoutData } = await api('POST', `/carts/${cart.id}/checkout`, { email });
 
   if (checkoutStatus === 201) {
     log(`✅ Checkout success! Order ${checkoutData.orderId}`);
     log(`   Subtotal: ${formatPence(checkoutData.subtotal)} | Discount: ${formatPence(checkoutData.totalDiscount)} | Total: ${formatPence(checkoutData.total)}`);
+    if (checkoutData.email) {
+      log(`   📧 Email: ${checkoutData.email}`);
+    }
     if (checkoutData.discountsApplied.length > 0) {
       for (const d of checkoutData.discountsApplied) {
         log(`   💰 ${d.name}: -${formatPence(d.savings)}`);
       }
+    } else {
+      log(`   No applicable discounts`);
     }
     return {
       userId,
+      email,
+      isLegalGeneral,
       success: true,
       orderId: checkoutData.orderId,
       total: checkoutData.total,
@@ -296,15 +361,19 @@ async function simulateUser(userId: number, products: ProductInfo[], budgetPence
       ? checkoutData.message ?? JSON.stringify(checkoutData)
       : checkoutData;
     log(`❌ Checkout failed: ${errorMsg}`);
-    return { userId, success: false, error: errorMsg };
+    return { userId, email, isLegalGeneral, success: false, error: errorMsg };
   }
 }
 
 // ─── Summary report ──────────────────────────────────────────────────
 
-async function printSummary(results: UserResult[], products: ProductInfo[], config: { reservationMode: string; backorderingEnabled: boolean }): Promise<void> {
+async function printSummary(results: UserResult[], products: ProductInfo[], discounts: DiscountInfo[], config: { reservationMode: string; backorderingEnabled: boolean }): Promise<void> {
   const successful = results.filter((r) => r.success);
   const failed = results.filter((r) => !r.success);
+  const lgUsers = results.filter((r) => r.isLegalGeneral);
+  const externalUsers = results.filter((r) => !r.isLegalGeneral);
+  const lgSuccessful = successful.filter((r) => r.isLegalGeneral);
+  const externalSuccessful = successful.filter((r) => !r.isLegalGeneral);
 
   console.log('\n' + '═'.repeat(60));
   console.log('  SUMMARY REPORT');
@@ -312,6 +381,17 @@ async function printSummary(results: UserResult[], products: ProductInfo[], conf
 
   console.log(`\n  Settings: reservation=${config.reservationMode}, backorders=${config.backorderingEnabled ? 'on' : 'off'}`);
   console.log(`  Users: ${results.length} total | ${successful.length} successful | ${failed.length} failed`);
+  console.log(`  🏢 Legal & General: ${lgUsers.length} users (${lgSuccessful.length} checked out)`);
+  console.log(`  👤 External:        ${externalUsers.length} users (${externalSuccessful.length} checked out)`);
+
+  // Discount priorities
+  if (discounts.length > 0) {
+    console.log('\n  Discount priorities (lower = higher priority):');
+    const sorted = [...discounts].sort((a, b) => a.priority - b.priority);
+    for (const d of sorted) {
+      console.log(`    [P${d.priority}] ${d.name} (${d.type})`);
+    }
+  }
 
   if (successful.length > 0) {
     const totalRevenue = successful.reduce((sum, r) => sum + (r.total ?? 0), 0);
@@ -322,18 +402,37 @@ async function printSummary(results: UserResult[], products: ProductInfo[], conf
     console.log(`  Subtotals:  ${formatPence(totalSubtotal)}`);
     console.log(`  Discounts:  -${formatPence(totalDiscounts)}`);
 
+    // Revenue by user type
+    const lgRevenue = lgSuccessful.reduce((sum, r) => sum + (r.total ?? 0), 0);
+    const lgDiscounts = lgSuccessful.reduce((sum, r) => sum + (r.totalDiscount ?? 0), 0);
+    const extRevenue = externalSuccessful.reduce((sum, r) => sum + (r.total ?? 0), 0);
+    const extDiscounts = externalSuccessful.reduce((sum, r) => sum + (r.totalDiscount ?? 0), 0);
+
+    console.log('\n  Revenue by user type:');
+    console.log(`    🏢 L&G:      ${formatPence(lgRevenue)} (discounts: -${formatPence(lgDiscounts)})`);
+    console.log(`    👤 External:  ${formatPence(extRevenue)} (discounts: -${formatPence(extDiscounts)})`);
+
     // Discount breakdown
-    const discountMap = new Map<string, number>();
+    const discountMap = new Map<string, { count: number; savings: number }>();
     for (const r of successful) {
       for (const d of r.discountsApplied ?? []) {
-        discountMap.set(d.name, (discountMap.get(d.name) ?? 0) + d.savings);
+        const entry = discountMap.get(d.name) ?? { count: 0, savings: 0 };
+        entry.count++;
+        entry.savings += d.savings;
+        discountMap.set(d.name, entry);
       }
     }
     if (discountMap.size > 0) {
-      console.log('\n  Discounts breakdown:');
-      for (const [name, savings] of discountMap) {
-        console.log(`    ${name}: -${formatPence(savings)}`);
+      console.log('\n  Discount usage:');
+      for (const [name, { count, savings }] of discountMap) {
+        console.log(`    ${name}: applied ${count}× for -${formatPence(savings)} total`);
       }
+    }
+
+    // Users who got no discount
+    const noDiscount = successful.filter((r) => (r.totalDiscount ?? 0) === 0);
+    if (noDiscount.length > 0) {
+      console.log(`\n  ${noDiscount.length} user(s) checked out with no applicable discount`);
     }
   }
 
@@ -341,7 +440,8 @@ async function printSummary(results: UserResult[], products: ProductInfo[], conf
   if (failed.length > 0) {
     console.log('\n  Failed checkouts:');
     for (const r of failed) {
-      console.log(`    User ${r.userId}: ${r.error}`);
+      const tag = r.isLegalGeneral ? '🏢' : '👤';
+      console.log(`    ${tag} User ${r.userId} (${r.email}): ${r.error}`);
     }
   }
 
@@ -409,24 +509,32 @@ async function main() {
 
   // Seed data
   const products = await seedProducts(userCount);
-  await seedDiscounts(products);
+  const { discounts, pools } = await seedDiscounts(products);
 
-  // Run users concurrently
-  console.log(`\n👥 Running ${userCount} users concurrently...\n`);
+  // Generate user emails — roughly 40% L&G, 60% external, randomised
+  const users = Array.from({ length: userCount }, (_, i) => {
+    const isLG = Math.random() < 0.4;
+    return { userId: i + 1, email: randomEmail(isLG), isLegalGeneral: isLG };
+  });
+
+  const lgCount = users.filter((u) => u.isLegalGeneral).length;
+  console.log(`\n👥 Running ${userCount} users concurrently (${lgCount} L&G 🏢, ${userCount - lgCount} external 👤)...\n`);
 
   const results = await Promise.all(
-    Array.from({ length: userCount }, async (_, i) => {
-      const { data, error } = await tryCatch(simulateUser(i + 1, products, budgetPence));
+    users.map(async (user) => {
+      const { data, error } = await tryCatch(
+        simulateUser(user.userId, pools, budgetPence, user.email, user.isLegalGeneral),
+      );
       if (error) {
-        console.log(`   [User ${i + 1}] ❌ Crashed: ${error.message}`);
-        return { userId: i + 1, success: false, error: error.message } as UserResult;
+        console.log(`   [User ${user.userId}] ❌ Crashed: ${error.message}`);
+        return { userId: user.userId, email: user.email, isLegalGeneral: user.isLegalGeneral, success: false, error: error.message } as UserResult;
       }
       return data;
     }),
   );
 
   // Summary
-  await printSummary(results, products, { reservationMode, backorderingEnabled });
+  await printSummary(results, products, discounts, { reservationMode, backorderingEnabled });
 
   closePrompt();
 }

@@ -1,0 +1,25 @@
+meta {
+  name: Update Discount Priorities
+  type: http
+  seq: 17
+}
+
+put {
+  url: {{baseUrl}}/discounts/priorities
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+    "priorities": [
+      { "discountId": "{{discountId1}}", "priority": 0 },
+      { "discountId": "{{discountId2}}", "priority": 1 }
+    ]
+  }
+}
+
+settings {
+  encodeUrl: true
+  timeout: 0
+}

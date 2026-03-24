@@ -1,5 +1,5 @@
 import type { DiscountType } from './discount.types.js';
-import { IsUUID, IsInt, Min } from 'class-validator';
+import { IsUUID, IsInt, Min, IsOptional, IsEmail } from 'class-validator';
 
 export type CartStatus = 'active' | 'checked_out' | 'expired';
 
@@ -64,8 +64,15 @@ export interface AppliedDiscount {
   savings: number;
 }
 
+export class CheckoutDto {
+  @IsOptional()
+  @IsEmail()
+  email?: string;
+}
+
 export interface CheckoutResponse {
   orderId: string;
+  email?: string;
   items: CheckoutLineItem[];
   subtotal: number;
   discountsApplied: AppliedDiscount[];

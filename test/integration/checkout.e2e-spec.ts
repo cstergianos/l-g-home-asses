@@ -105,6 +105,7 @@ describe('Checkout API (e2e)', () => {
         name: '10% off Discount Widget',
         type: 'percentage',
         active: true,
+        priority: 0,
         rule: { type: 'percentage', percentage: 10, productId: product.body.id },
       });
 
@@ -148,5 +149,40 @@ describe('Checkout API (e2e)', () => {
     await request(app.getHttpServer())
       .post(`/carts/${cart.body.id}/checkout`)
       .expect(400);
+  });
+
+  it('should include email in checkout response when provided', async () => {
+    const product = await request(app.getHttpServer())
+      .post('/products')
+      .send({ name: 'Email Widget', description: 'Test', price: 1000, stock: 10, category: 'gadgets' });
+
+    const cart = await request(app.getHttpServer()).post('/carts');
+    await request(app.getHttpServer())
+      .post(`/carts/${cart.body.id}/items`)
+      .send({ productId: product.body.id, quantity: 1 });
+
+    const res = await request(app.getHttpServer())
+      .post(`/carts/${cart.body.id}/checkout`)
+      .send({ email: 'user@legalgeneral.com' })
+      .expect(201);
+
+    expect(res.body.email).toBe('user@legalgeneral.com');
+  });
+
+  it('should not include email when not provided', async () => {
+    const product = await request(app.getHttpServer())
+      .post('/products')
+      .send({ name: 'No-email Widget', description: 'Test', price: 1000, stock: 10, category: 'gadgets' });
+
+    const cart = await request(app.getHttpServer()).post('/carts');
+    await request(app.getHttpServer())
+      .post(`/carts/${cart.body.id}/items`)
+      .send({ productId: product.body.id, quantity: 1 });
+
+    const res = await request(app.getHttpServer())
+      .post(`/carts/${cart.body.id}/checkout`)
+      .expect(201);
+
+    expect(res.body.email).toBeUndefined();
   });
 });

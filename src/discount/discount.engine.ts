@@ -5,6 +5,7 @@ import type { AppliedDiscount, CheckoutLineItem } from '../types/cart.types.js';
 interface EngineInput {
   items: CheckoutLineItem[];
   activeDiscounts: Discount[];
+  email?: string;
 }
 
 interface EngineResult {
@@ -16,12 +17,13 @@ interface EngineResult {
 export class DiscountEngine {
   evaluate(input: EngineInput): EngineResult {
     const { items, activeDiscounts } = input;
-    const appliedDiscounts: AppliedDiscount[] = [];
-    let totalDiscount = 0;
-
     const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
 
-    for (const discount of activeDiscounts) {
+    // Sort by priority ascending (lowest number = highest priority)
+    const sorted = [...activeDiscounts].sort((a, b) => a.priority - b.priority);
+
+    // Apply only the single highest-priority discount that produces savings
+    for (const discount of sorted) {
       let savings = 0;
 
       switch (discount.rule.type) {
@@ -37,25 +39,21 @@ export class DiscountEngine {
       }
 
       if (savings > 0) {
-        appliedDiscounts.push({
-          name: discount.name,
-          type: discount.type,
-          savings,
-        });
-        totalDiscount += savings;
+        // Cap savings at subtotal — discount cannot exceed cart value
+        savings = Math.min(savings, subtotal);
+
+        return {
+          appliedDiscounts: [{
+            name: discount.name,
+            type: discount.type,
+            savings,
+          }],
+          totalDiscount: savings,
+        };
       }
     }
 
-    // Discount cannot reduce total below zero
-    if (totalDiscount > subtotal) {
-      const scale = subtotal / totalDiscount;
-      totalDiscount = subtotal;
-      for (const d of appliedDiscounts) {
-        d.savings = Math.round(d.savings * scale);
-      }
-    }
-
-    return { appliedDiscounts, totalDiscount };
+    return { appliedDiscounts: [], totalDiscount: 0 };
   }
 
   private applyPercentage(rule: PercentageRule, items: CheckoutLineItem[]): number {

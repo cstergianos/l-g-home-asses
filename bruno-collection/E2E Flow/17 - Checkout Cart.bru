@@ -1,17 +1,23 @@
 meta {
-  name: 16 - Checkout Cart
+  name: 17 - Checkout Cart
   type: http
-  seq: 16
+  seq: 17
 }
 
 post {
   url: {{baseUrl}}/carts/:id/checkout
-  body: none
+  body: json
   auth: inherit
 }
 
 params:path {
   id: {{cartId}}
+}
+
+body:json {
+  {
+    "email": "customer@legalgeneral.com"
+  }
 }
 
 script:post-response {
@@ -27,14 +33,15 @@ tests {
     expect(res.getStatus()).to.equal(201);
     const body = res.getBody();
     expect(body.orderId).to.be.a("string");
+    expect(body.email).to.equal("customer@legalgeneral.com");
     expect(body.items).to.have.length(2);
     expect(body.subtotal).to.be.greaterThan(0);
     expect(body.total).to.be.greaterThan(0);
   });
 
-  test("should have discounts applied", function() {
+  test("should have single highest-priority discount applied", function() {
     const body = res.getBody();
-    expect(body.discountsApplied.length).to.be.greaterThan(0);
+    expect(body.discountsApplied).to.have.length(1);
     expect(body.totalDiscount).to.be.greaterThan(0);
     expect(body.total).to.be.lessThan(body.subtotal);
   });

@@ -1,6 +1,6 @@
 import {
   IsString, IsNotEmpty, IsIn, IsBoolean, IsInt, IsUUID,
-  Min, Max, IsOptional, ValidateNested,
+  Min, Max, IsOptional, ValidateNested, IsArray, ArrayMinSize,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 
@@ -32,6 +32,7 @@ export interface Discount {
   name: string;
   type: DiscountType;
   active: boolean;
+  priority: number;
   rule: DiscountRule;
   createdAt: Date;
   updatedAt: Date;
@@ -94,6 +95,10 @@ export class CreateDiscountDto {
   @IsBoolean()
   active!: boolean;
 
+  @IsInt()
+  @Min(0)
+  priority!: number;
+
   @ValidateNested()
   @Type(() => PercentageRuleDto, {
     discriminator: { property: 'type', subTypes: [
@@ -117,6 +122,11 @@ export class UpdateDiscountDto {
   active?: boolean;
 
   @IsOptional()
+  @IsInt()
+  @Min(0)
+  priority?: number;
+
+  @IsOptional()
   @ValidateNested()
   @Type(() => PercentageRuleDto, {
     discriminator: { property: 'type', subTypes: [
@@ -127,4 +137,23 @@ export class UpdateDiscountDto {
     keepDiscriminatorProperty: true,
   })
   rule?: DiscountRule;
+}
+
+// ─── Bulk priority assignment DTO ───────────────────────────────────
+
+export class DiscountPriorityItemDto {
+  @IsUUID()
+  discountId!: string;
+
+  @IsInt()
+  @Min(0)
+  priority!: number;
+}
+
+export class UpdateDiscountPrioritiesDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => DiscountPriorityItemDto)
+  priorities!: DiscountPriorityItemDto[];
 }

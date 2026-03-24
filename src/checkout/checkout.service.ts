@@ -22,7 +22,7 @@ export class CheckoutService {
     private readonly inventoryConfig: InventoryConfigService,
   ) {}
 
-  checkout(cartId: string): CheckoutResponse {
+  checkout(cartId: string, email?: string): CheckoutResponse {
     const cart = this.cartService.findById(cartId);
 
     if (cart.status !== 'active') {
@@ -81,6 +81,7 @@ export class CheckoutService {
     const { appliedDiscounts, totalDiscount } = this.discountEngine.evaluate({
       items: lineItems,
       activeDiscounts,
+      email,
     });
 
     const subtotal = lineItems.reduce((sum, item) => sum + item.lineTotal, 0);
@@ -91,6 +92,7 @@ export class CheckoutService {
 
     return {
       orderId: randomUUID(),
+      ...(email && { email }),
       items: lineItems,
       subtotal,
       discountsApplied: appliedDiscounts,

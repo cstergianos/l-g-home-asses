@@ -1,7 +1,7 @@
 meta {
-  name: 17 - Verify Stock Updated - Keyboard
+  name: 19 - Verify Stock Updated - Mouse
   type: http
-  seq: 17
+  seq: 19
 }
 
 get {
@@ -11,13 +11,13 @@ get {
 }
 
 params:path {
-  id: {{productAId}}
+  id: {{productCId}}
 }
 
 tests {
-  test("keyboard stock should be reduced by 3", function() {
+  test("mouse stock should be reduced by 3", function() {
     expect(res.getStatus()).to.equal(200);
-    expect(res.getBody().stock).to.equal(22);
+    expect(res.getBody().stock).to.equal(97);
   });
 }
 

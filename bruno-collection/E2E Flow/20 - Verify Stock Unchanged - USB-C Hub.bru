@@ -1,7 +1,7 @@
 meta {
-  name: 18 - Verify Stock Updated - Mouse
+  name: 20 - Verify Stock Unchanged - USB-C Hub
   type: http
-  seq: 18
+  seq: 20
 }
 
 get {
@@ -11,13 +11,13 @@ get {
 }
 
 params:path {
-  id: {{productCId}}
+  id: {{productBId}}
 }
 
 tests {
-  test("mouse stock should be reduced by 3", function() {
+  test("hub stock should be unchanged (was removed from cart)", function() {
     expect(res.getStatus()).to.equal(200);
-    expect(res.getBody().stock).to.equal(97);
+    expect(res.getBody().stock).to.equal(50);
   });
 }
 

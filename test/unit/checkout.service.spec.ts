@@ -57,6 +57,7 @@ describe('CheckoutService', () => {
         name: '10% off Widgets',
         type: 'percentage',
         active: true,
+        priority: 0,
         rule: { type: 'percentage', percentage: 10, productId: product.id },
       });
 
@@ -136,6 +137,26 @@ describe('CheckoutService', () => {
       const result = checkoutService.checkout(cart.id);
       expect(result.total).toBe(2000);
       expect(productService.findById(product.id).stock).toBe(-2);
+    });
+  });
+
+  describe('email at checkout', () => {
+    it('should include email in response when provided', () => {
+      const product = productService.create({ name: 'Widget', description: '', price: 1000, stock: 10, category: 'x' });
+      const cart = cartService.create();
+      cartService.addItem(cart.id, { productId: product.id, quantity: 1 });
+
+      const result = checkoutService.checkout(cart.id, 'user@legalgeneral.com');
+      expect(result.email).toBe('user@legalgeneral.com');
+    });
+
+    it('should not include email when not provided', () => {
+      const product = productService.create({ name: 'Widget', description: '', price: 1000, stock: 10, category: 'x' });
+      const cart = cartService.create();
+      cartService.addItem(cart.id, { productId: product.id, quantity: 1 });
+
+      const result = checkoutService.checkout(cart.id);
+      expect(result.email).toBeUndefined();
     });
   });
 });
